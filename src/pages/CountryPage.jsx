@@ -6,7 +6,7 @@ function CountryPage() {
   const [country, setCountry] = useState(null);
 
   useEffect(() => {
-    fetch(`https://restcountries.com/v3.1/name/${name}`)
+    fetch(`https://restcountries.com/v3.1/alpha/${name}`)
       .then(res => res.json())
       .then(data => setCountry(data[0]));
   }, [name]);
