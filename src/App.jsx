@@ -3,7 +3,7 @@ import Header from "./components/Header.jsx";
 import Home from "./pages/Home.jsx";
 import CountryPage from "./pages/CountryPage.jsx";
 import NotFound from "./pages/NotFound.jsx";
-
+import "./styles/App.css";
 function App() {
   return (
     <BrowserRouter>

@@ -1,65 +1,66 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import SearchBar from "../components/SearchBar";
+import CountryCard from "../components/CountryCard";
 
 function Home() {
   const [query, setQuery] = useState("");
   const [countries, setCountries] = useState([]);
-  const [filtered, setFiltered] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  // FIXED FETCH
   useEffect(() => {
-    fetch("https://restcountries.com/v3.1/all?fields=name,flags,cca3")
-      .then(res => {
-        if (!res.ok) throw new Error("API failed");
-        return res.json();
-      })
-      .then(data => {
-        if (!Array.isArray(data)) throw new Error("Invalid data");
+    if (query.trim().length < 2) {
+      setCountries([]);
+      setError(null);
+      return;
+    }
 
-        setCountries(data);
-        setFiltered(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setCountries([]);
-        setFiltered([]);
-        setLoading(false);
-      });
-  }, []);
+    const timer = setTimeout(() => {
+      setLoading(true);
 
-  // SAFE FILTER
-  useEffect(() => {
-    if (!Array.isArray(countries)) return;
+      fetch(`https://restcountries.com/v3.1/name/${query}`)
+        .then((res) => {
+          if (!res.ok) throw new Error();
+          return res.json();
+        })
+        .then((data) => {
+          setCountries(data);
+          setError(null);
+        })
+        .catch(() => {
+          setCountries([]);
+          setError("No results found.");
+        })
+        .finally(() => setLoading(false));
+    }, 400);
 
-    const result = countries.filter(c =>
-      c.name.common.toLowerCase().includes(query.toLowerCase())
-    );
-
-    setFiltered(result);
-  }, [query, countries]);
+    return () => clearTimeout(timer);
+  }, [query]);
 
   return (
     <div className="home">
       <SearchBar query={query} onQueryChange={setQuery} />
 
       {loading && <p className="status">Loading...</p>}
+      {error && <p className="status error">{error}</p>}
 
-      {!loading && filtered.length === 0 && (
-        <p className="status">No results</p>
+      {!loading && !error && countries.length > 0 && (
+        <div className="cards-grid">
+          {countries.map((c) => (
+            <CountryCard key={c.cca3} country={c} />
+          ))}
+        </div>
       )}
 
-      <div className="grid">
-        {Array.isArray(filtered) &&
-          filtered.slice(0, 30).map((c) => (
-            <Link to={`/country/${c.name.common}`} key={c.cca3} className="card">
-              <img src={c.flags.png} alt="" />
-              <h3>{c.name.common}</h3>
-            </Link>
-          ))}
-      </div>
+      {!loading && !error && query && countries.length === 0 && (
+        <p className="status">No matches. Try another keyword.</p>
+      )}
+
+      {!query && (
+        <p className="status hero-text">
+          Search any country. Fast. Clean. No clutter.
+        </p>
+      )}
     </div>
   );
 }
