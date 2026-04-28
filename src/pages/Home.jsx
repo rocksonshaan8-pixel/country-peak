@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import SearchBar from "../components/SearchBar";
 import CountryCard from "../components/CountryCard";
+import "../styles/App.css";
 
 function Home() {
   const [query, setQuery] = useState("");
@@ -9,58 +9,57 @@ function Home() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (query.trim().length < 2) {
+    if (!query) {
       setCountries([]);
-      setError(null);
       return;
     }
 
-    const timer = setTimeout(() => {
-      setLoading(true);
+    const fetchCountries = async () => {
+      try {
+        setLoading(true);
+        setError(null);
 
-      fetch(`https://restcountries.com/v3.1/name/${query}`)
-        .then((res) => {
-          if (!res.ok) throw new Error();
-          return res.json();
-        })
-        .then((data) => {
-          setCountries(data);
-          setError(null);
-        })
-        .catch(() => {
-          setCountries([]);
-          setError("No results found.");
-        })
-        .finally(() => setLoading(false));
-    }, 400);
+        const res = await fetch(
+          `https://restcountries.com/v3.1/name/${query}`
+        );
 
-    return () => clearTimeout(timer);
+        if (!res.ok) throw new Error("No countries found");
+
+        const data = await res.json();
+        setCountries(data);
+      } catch (err) {
+        setError(err.message);
+        setCountries([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchCountries();
   }, [query]);
 
   return (
     <div className="home">
-      <SearchBar query={query} onQueryChange={setQuery} />
+      <input
+        className="search-bar"
+        type="text"
+        placeholder="Search for a country..."
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
 
-      {loading && <p className="status">Loading...</p>}
-      {error && <p className="status error">{error}</p>}
+      <h2 className="home-title">
+        Search any country. Fast. Clean. No clutter.
+      </h2>
 
-      {!loading && !error && countries.length > 0 && (
-        <div className="cards-grid">
-          {countries.map((c) => (
-            <CountryCard key={c.cca3} country={c} />
-          ))}
-        </div>
-      )}
+      {loading && <p className="page-status">Loading...</p>}
+      {error && <p className="page-status page-status--error">{error}</p>}
 
-      {!loading && !error && query && countries.length === 0 && (
-        <p className="status">No matches. Try another keyword.</p>
-      )}
-
-      {!query && (
-        <p className="status hero-text">
-          Search any country. Fast. Clean. No clutter.
-        </p>
-      )}
+      <div className="country-grid">
+        {countries.map((c) => (
+          <CountryCard key={c.cca3} country={c} />
+        ))}
+      </div>
     </div>
   );
 }
