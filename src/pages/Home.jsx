@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import CountryCard from "../components/CountryCard";
+import FilterBar from "../components/FilterBar";
 import "../styles/App.css";
 
 function Home() {
@@ -7,6 +8,9 @@ function Home() {
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  const [region, setRegion] = useState("All");
+  const [sortBy, setSortBy] = useState("");
 
   useEffect(() => {
     if (!query) {
@@ -38,6 +42,19 @@ function Home() {
     fetchCountries();
   }, [query]);
 
+  // 🔴 critical: derived state (filter + sort)
+  const displayed = [...countries]
+    .filter((c) => region === "All" || c.region === region)
+    .sort((a, b) => {
+      if (sortBy === "name") {
+        return a.name.common.localeCompare(b.name.common);
+      }
+      if (sortBy === "population") {
+        return b.population - a.population;
+      }
+      return 0;
+    });
+
   return (
     <div className="home">
       <input
@@ -52,11 +69,19 @@ function Home() {
         Search any country. Fast. Clean. No clutter.
       </h2>
 
+      {/* ✅ Filter + Sort */}
+      <FilterBar
+        region={region}
+        onRegionChange={setRegion}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+      />
+
       {loading && <p className="page-status">Loading...</p>}
       {error && <p className="page-status page-status--error">{error}</p>}
 
       <div className="country-grid">
-        {countries.map((c) => (
+        {displayed.map((c) => (
           <CountryCard key={c.cca3} country={c} />
         ))}
       </div>
